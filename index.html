@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pyramid Builder — Scoring Growth</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .select-wrapper { position: relative; display: inline-block; }
+    .select-wrapper::after {
+      content: '';
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0; height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid #6b7280;
+      pointer-events: none;
+    }
+    .progress-bar { transition: width 0.35s ease; }
+    .score-card-red   { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+    .score-card-amber { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+    .score-card-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+    .inv-si      { background:#dcfce7; color:#166534; border-color:#86efac; }
+    .inv-evaluar { background:#fef3c7; color:#92400e; border-color:#fcd34d; }
+    .inv-no      { background:#f3f4f6; color:#9ca3af; border-color:#e5e7eb; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+<!-- App Header -->
+<div class="bg-white border-b border-gray-200 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-6 py-3 flex items-center gap-4">
+    <div class="w-9 h-9 bg-emerald-500 rounded-xl flex items-center justify-center flex-shrink-0">
+      <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+      </svg>
+    </div>
+    <span class="font-semibold text-gray-900">Pyramid Builder</span>
+    <div class="w-px h-5 bg-gray-200"></div>
+    <nav class="flex gap-1">
+      <button onclick="showTab('scoring')" id="tab-scoring"
+        class="px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 text-gray-900 bg-gray-100">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Scoring Growth
+      </button>
+      <button onclick="showTab('guardados')" id="tab-guardados"
+        class="px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 text-gray-500 hover:bg-gray-100">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+        Guardados
+        <span id="saved-count-badge" class="hidden text-xs bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded-full font-medium">0</span>
+      </button>
+    </nav>
+  </div>
+</div>
+
+<!-- ===================== SCORING GROWTH ===================== -->
+<div id="page-scoring" class="max-w-7xl mx-auto px-6 py-8">
+
+  <!-- Page Header + Cliente + Save -->
+  <div class="flex items-start justify-between mb-6 gap-4">
+    <div>
+      <div class="flex items-center gap-3 mb-1">
+        <div class="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center">
+          <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+        </div>
+        <h1 class="text-xl font-bold text-gray-900">Scoring Growth</h1>
+      </div>
+      <p class="text-sm text-gray-500 ml-11">Evalúa el potencial de cada oportunidad</p>
+    </div>
+    <div class="flex items-center gap-3 flex-shrink-0">
+      <div class="flex flex-col items-end gap-1">
+        <label class="text-xs text-gray-500 font-medium">Cliente</label>
+        <input id="cliente-input" type="text" placeholder="Nombre del cliente…"
+          class="border border-gray-200 rounded-lg px-3 py-2 text-sm w-52 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent">
+      </div>
+      <button onclick="saveScoring()" class="mt-4 px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+        Guardar
+      </button>
+      <button onclick="resetScores()" class="mt-4 px-3 py-2 text-gray-500 border border-gray-200 text-sm rounded-lg hover:bg-gray-50 transition-colors" title="Reiniciar">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Score Cards -->
+  <div class="grid grid-cols-3 gap-4 mb-6">
+    <div id="card-score" class="score-card-red rounded-xl p-5 text-white">
+      <div class="flex items-start justify-between mb-1">
+        <p class="text-xs font-medium opacity-75 uppercase tracking-wide">Score Final</p>
+        <div class="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 11h.01M12 11h.01M15 11h.01M4 19h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        </div>
+      </div>
+      <div class="flex items-baseline gap-1">
+        <span id="score-display" class="text-4xl font-bold">0.00</span>
+        <span class="text-lg opacity-75">/5</span>
+      </div>
+    </div>
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-5">
+      <p class="text-xs font-medium text-amber-600 uppercase tracking-wide mb-1">Prioridad</p>
+      <p id="priority-display" class="text-lg font-bold text-amber-700">Prioridad Baja</p>
+      <p id="priority-sub" class="text-xs text-amber-600 mt-1">Sin puntuaciones aún</p>
+    </div>
+    <div class="bg-red-50 border border-red-200 rounded-xl p-5">
+      <p class="text-xs font-medium text-red-500 uppercase tracking-wide mb-1">Recomendación</p>
+      <p id="recommendation-display" class="text-sm font-medium text-red-700 leading-snug">No se recomienda ir. Evaluar posibles proyectos con GI alto en NCB</p>
+    </div>
+  </div>
+
+  <!-- Matriz de Involucración -->
+  <div class="bg-white border border-gray-200 rounded-xl mb-6 overflow-hidden shadow-sm">
+    <div class="bg-gray-50 px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <svg class="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <h2 class="font-semibold text-gray-900">Matriz de Involucración</h2>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-gray-500">Rango GI</span>
+        <div class="select-wrapper">
+          <select id="gi-range" onchange="updateInvolucracion()"
+            class="text-xs border border-gray-200 rounded-lg pl-3 pr-7 py-1.5 bg-white focus:outline-none focus:ring-1 focus:ring-gray-300 appearance-none">
+            <option value="bajo">GI Bajo</option>
+            <option value="alto">GI Alto</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="px-6 py-2.5 border-b border-gray-100 bg-gray-50/50">
+      <p id="gi-label" class="text-xs text-gray-500">&lt;50.000€ GI NCB (Havas Market, CSA &amp; HavasPlay/CASports)</p>
+    </div>
+    <div class="grid grid-cols-8 gap-3 p-6" id="involucration-grid"></div>
+  </div>
+
+  <!-- Scoring Sections -->
+  <div id="scoring-sections" class="space-y-6"></div>
+</div>
+
+<!-- ===================== GUARDADOS ===================== -->
+<div id="page-guardados" class="hidden max-w-7xl mx-auto px-6 py-8">
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h1 class="text-xl font-bold text-gray-900">Scorings guardados</h1>
+      <p class="text-sm text-gray-500">Historial de oportunidades evaluadas</p>
+    </div>
+  </div>
+  <div id="saved-list" class="space-y-3"></div>
+  <div id="saved-empty" class="hidden py-20 text-center">
+    <div class="w-14 h-14 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-4">
+      <svg class="w-7 h-7 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+    </div>
+    <p class="text-sm text-gray-400">Aún no hay scorings guardados.</p>
+    <p class="text-xs text-gray-300 mt-1">Evalúa una oportunidad y pulsa "Guardar".</p>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="hidden fixed bottom-6 right-6 bg-gray-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 z-50 transition-all">
+  <svg class="w-4 h-4 text-emerald-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+// ============================================================
+//  DATA MODEL
+// ============================================================
+const SCORING_SECTIONS = [
+  {
+    id:'A', name:'A. Potencial económico', color:'blue',
+    criteria:[
+      { id:'A1', nombre:'Billings Actuales previstos', peso:10,
+        descripcion:'Inversión prevista en medios u otros servicios Havas a corto plazo (1-3 años).',
+        options:[{value:1,label:'(1) Menos de 100.000€'},{value:2,label:'(2) Entre 100.000€ - 500.000€'},{value:3,label:'(3) Entre 500.000€ - 1.000.000€'},{value:4,label:'(4) Entre 1.000.000€ - 2.000.000€'},{value:5,label:'(5) Más de 2.000.000€'}]},
+      { id:'A2', nombre:'Billings Split', peso:10,
+        descripcion:'Split de presupuestos por tipo de medio. A mayor diversificación de canales, mayor valor.',
+        options:[{value:1,label:'(1) Únicamente digital Performance'},{value:2,label:'(2) Digital FullFunnel & TV Convencional'},{value:3,label:'(3) Digital FullFunnel, TV & Radio'},{value:4,label:'(4) Digital FullFunnel, TV, Radio, Cine & OOH'},{value:5,label:'(5) FullFunnel multi-canal con HAVAS PLAY'}]},
+      { id:'A3', nombre:'Gross Income / rentabilidad', peso:10,
+        descripcion:'Margen requerido (GI/Billings) y calidad de los ingresos esperados.',
+        options:[{value:1,label:'(1) GI < 10% sobre billings'},{value:2,label:'(2) GI 10% - 15%'},{value:3,label:'(3) GI 15% - 20%'},{value:4,label:'(4) GI 20% - 25%'},{value:5,label:'(5) GI > 25%'}]},
+      { id:'A4', nombre:'Potencial NCB (unidades no media)', peso:10,
+        descripcion:'Potencial de negocio para Havas Market, Play, CSA, data, consultoría, etc.',
+        options:[{value:1,label:'(1) Sin potencial NCB identificado'},{value:2,label:'(2) Potencial NCB bajo (< 50.000€)'},{value:3,label:'(3) Potencial NCB medio (50.000€ - 100.000€)'},{value:4,label:'(4) Potencial NCB alto (100.000€ - 200.000€)'},{value:5,label:'(5) Potencial NCB muy alto (> 200.000€)'}]},
+      { id:'A5', nombre:'Duración contractual', peso:4,
+        descripcion:'Tipo de relación contractual esperada con la agencia.',
+        options:[{value:1,label:'(1) Campaña / proyecto puntual'},{value:2,label:'(2) Relación < 12 meses'},{value:3,label:'(3) Relación 1-2 años'},{value:4,label:'(4) Relación 2-3 años'},{value:5,label:'(5) Relación > 3 años / acuerdo marco'}]},
+    ]
+  },
+  {
+    id:'B', name:'B. Coste y complejidad', color:'orange',
+    criteria:[
+      { id:'B1', nombre:'Exigencia de recursos pitch y gestión', peso:9,
+        descripcion:'Cantidad y nivel de especialidades implicadas, complejidad del pliego y del día a día.',
+        options:[{value:1,label:'(1) Muy alta: muchas especialidades, pliego complejo'},{value:2,label:'(2) Alta: varias especialidades, dedicación elevada'},{value:3,label:'(3) Media: especialidades estándar'},{value:4,label:'(4) Baja: pocos perfiles, gestión sencilla'},{value:5,label:'(5) Muy baja: perfil único, bajo esfuerzo'}]},
+      { id:'B2', nombre:'Tiempo de entrega', peso:3,
+        descripcion:'Plazo de respuesta del pitch. A menor plazo, menor puntuación.',
+        options:[{value:1,label:'(1) Menos de 1 semana'},{value:2,label:'(2) 1 a 2 semanas'},{value:3,label:'(3) 2 a 4 semanas'},{value:4,label:'(4) 1 a 2 meses'},{value:5,label:'(5) Más de 2 meses'}]},
+      { id:'B3', nombre:'Exigencia de costes (Auditoría Financiera)', peso:8,
+        descripcion:'Presión en precios, giro de costes, rol de compras y auditoría financiera.',
+        options:[{value:1,label:'(1) Auditoría Financiera completa + presión máxima'},{value:2,label:'(2) Auditoría parcial + presión de precios alta'},{value:3,label:'(3) Presión moderada, sin auditoría formal'},{value:4,label:'(4) Baja presión en costes'},{value:5,label:'(5) Sin presión en costes, relación de confianza'}]},
+      { id:'B4', nombre:'Exigencia de costes (Auditoría no financiera)', peso:2,
+        descripcion:'Presión en precios y auditoría de costes no financiera.',
+        options:[{value:1,label:'(1) Auditoría de costes completa'},{value:2,label:'(2) Revisión parcial con presión'},{value:3,label:'(3) Revisión puntual de algunos costes'},{value:4,label:'(4) Revisión mínima / formal'},{value:5,label:'(5) Sin auditoría de costes'}]},
+      { id:'B5', nombre:'Auditor externo (sí/no)', peso:2,
+        descripcion:'Presencia de auditor externo que incrementa entregables y presión en costes.',
+        options:[{value:1,label:'(1) Sí, 100% del trabajo auditado'},{value:2,label:'(2) Sí, ~75% auditado'},{value:3,label:'(3) Sí, ~50% auditado'},{value:4,label:'(4) Sí, ~25% auditado'},{value:5,label:'(5) No hay auditor externo'}]},
+      { id:'B6', nombre:'Externalización / Subcontratar (sí/no)', peso:4,
+        descripcion:'Porcentaje del trabajo que requiere externalización o subcontratación.',
+        options:[{value:1,label:'(1) 100% subcontratado / externalizado'},{value:2,label:'(2) ~75% subcontratado'},{value:3,label:'(3) ~50% subcontratado'},{value:4,label:'(4) ~25% subcontratado'},{value:5,label:'(5) Sin subcontratación / 100% interno'}]},
+    ]
+  },
+  {
+    id:'C', name:'C. Probabilidad de ganar', color:'green',
+    criteria:[
+      { id:'C1', nombre:'Probabilidad real de ganar – Ejercicio comercial previo', peso:11,
+        descripcion:'Probabilidad real basada en el histórico y relación comercial previa.',
+        options:[{value:1,label:'(1) Cold contact, reconocimiento nulo (0%)'},{value:2,label:'(2) Aproximación pasada/lejana, sin relación activa (25%)'},{value:3,label:'(3) Contactos recientes, relación iniciada (50%)'},{value:4,label:'(4) Relación activa, proceso comercial avanzado (75%)'},{value:5,label:'(5) Incumbente o probabilidad muy alta (>90%)'}]},
+      { id:'C2', nombre:'Entorno competitivo', peso:6,
+        descripcion:'Tipo y número de agencias invitadas, incumbentes fuertes y competidores directos.',
+        options:[{value:1,label:'(1) Competencia alta, cliente ya decidido por otro'},{value:2,label:'(2) Competencia alta, muchos players fuertes'},{value:3,label:'(3) Competencia media, campo equilibrado'},{value:4,label:'(4) Competencia baja, pocas agencias invitadas'},{value:5,label:'(5) Sin competencia relevante / somos incumbente'}]},
+    ]
+  },
+  {
+    id:'D', name:'D. Valor estratégico', color:'purple',
+    criteria:[
+      { id:'D1', nombre:'Competencia interna vinculante', peso:6,
+        descripcion:'Competencia con portfolio actual de clientes. Vinculante contractual o relacional.',
+        options:[{value:1,label:'(1) Competencia directa vinculante con cliente actual'},{value:2,label:'(2) Competencia relacional con cliente actual'},{value:3,label:'(3) Competencia parcial o sectorial'},{value:4,label:'(4) Competencia leve, sin impacto real'},{value:5,label:'(5) Sin competencia interna'}]},
+      { id:'D2', nombre:'Capacidad de proyección pública', peso:4,
+        descripcion:'Potencial para premios, casos de éxito y visibilidad sectorial.',
+        options:[{value:1,label:'(1) Sin potencial de visibilidad pública'},{value:2,label:'(2) Baja visibilidad, sector poco visible'},{value:3,label:'(3) Visibilidad media, sector conocido'},{value:4,label:'(4) Alta visibilidad, potencial de premios/casos'},{value:5,label:'(5) Muy alta visibilidad, referente de mercado'}]},
+      { id:'D3', nombre:'Encaje estratégico con Havas', peso:3,
+        descripcion:'Alineación con sectores prioritarios y objetivos de Growth 2025.',
+        options:[{value:1,label:'(1) No alineado con sectores prioritarios'},{value:2,label:'(2) Alineamiento bajo'},{value:3,label:'(3) Alineamiento medio con estrategia'},{value:4,label:'(4) Alineamiento alto con objetivos Growth'},{value:5,label:'(5) Sector/cliente estratégico clave para Havas'}]},
+    ]
+  }
+];
+
+const INVOLUCRATION_MATRIX = [
+  ['low',  'bajo', 'no',     'no',     'no',     'si',  'no',      'evaluar', 'si',  'no',     '<50.000€ GI NCB (Havas Market, CSA & HavasPlay/CASports)'],
+  ['low',  'alto', 'no',     'evaluar','no',     'si',  'no',      'si',      'si',  'no',     '≥50.000€ GI NCB (Havas Market, CSA & HavasPlay/CASports)'],
+  ['mid',  'bajo', 'no',     'evaluar','evaluar','si',  'no',      'evaluar', 'si',  'evaluar','<100.000€ GI Total — Billings (1-2)'],
+  ['mid',  'alto', 'evaluar','si',     'evaluar','si',  'evaluar', 'si',      'si',  'si',     '100.000€–150.000€ GI Total — Billings (3-5) FullFunnel multi-canal'],
+  ['high', 'bajo', 'evaluar','si',     'si',     'si',  'evaluar', 'si',      'si',  'si',     '151.000€–200.000€ GI Total — Billings (1-2)'],
+  ['high', 'alto', 'si',     'si',     'si',     'si',  'si',      'si',      'si',  'si',     '≥200.000€ GI Total — Billings (3-5) FullFunnel multi-canal completo'],
+];
+const ROLES = ['Dirección General','Dirección NCB','Dirección BU','Growth','Estrategia','Client Leads','HUB','Negociación'];
+const SEC_COLORS = {
+  blue:   {header:'bg-blue-50',   badge:'bg-blue-100 text-blue-700',   bar:'bg-blue-500'},
+  orange: {header:'bg-orange-50', badge:'bg-orange-100 text-orange-700',bar:'bg-orange-500'},
+  green:  {header:'bg-emerald-50',badge:'bg-emerald-100 text-emerald-700',bar:'bg-emerald-500'},
+  purple: {header:'bg-purple-50', badge:'bg-purple-100 text-purple-700',bar:'bg-purple-500'},
+};
+
+// ============================================================
+//  STATE
+// ============================================================
+let scores = {};
+
+// ============================================================
+//  SCORING LOGIC
+// ============================================================
+function getScoreFinal() {
+  let raw = 0, maxRaw = 0;
+  SCORING_SECTIONS.forEach(s => s.criteria.forEach(c => {
+    maxRaw += c.peso * 5;
+    if (scores[c.id] != null) raw += scores[c.id] * c.peso;
+  }));
+  return maxRaw > 0 ? (raw / maxRaw) * 5 : 0;
+}
+
+function getSectionScore(sec) {
+  let raw = 0, maxRaw = 0;
+  sec.criteria.forEach(c => {
+    maxRaw += c.peso * 5;
+    if (scores[c.id] != null) raw += scores[c.id] * c.peso;
+  });
+  return { raw, maxRaw, pct: maxRaw > 0 ? Math.round((raw / maxRaw) * 100) : 0 };
+}
+
+function getPriority(sf) {
+  if (sf <= 0)   return { label:'Prioridad Baja',    sub:'Sin puntuaciones aún', rec:'No se recomienda ir. Evaluar posibles proyectos con GI alto en NCB.', tier:'low',  color:'red' };
+  if (sf <= 3)   return { label:'Prioridad Baja',    sub:'Score ≤ 3',            rec:'No se recomienda ir. Evaluar posibles proyectos con GI alto en NCB.', tier:'low',  color:'red' };
+  if (sf < 4)    return { label:'Prioridad Moderada',sub:'Score entre 3 y 4',    rec:'Recomendación de ir con evaluación de costes y dedicación para ser altamente rentables.', tier:'mid',  color:'amber' };
+  return           { label:'Alta Prioridad',         sub:'Score ≥ 4',            rec:'Alta prioridad de pitch. Involucrar equipos necesarios.', tier:'high', color:'green' };
+}
+
+function getInvRow(tier, gi) {
+  return INVOLUCRATION_MATRIX.find(r => r[0] === tier && r[1] === gi);
+}
+
+// ============================================================
+//  RENDER
+// ============================================================
+function renderScoringSections() {
+  const container = document.getElementById('scoring-sections');
+  container.innerHTML = '';
+  SCORING_SECTIONS.forEach(sec => {
+    const { raw, maxRaw, pct } = getSectionScore(sec);
+    const col = SEC_COLORS[sec.color];
+    const el = document.createElement('div');
+    el.className = 'bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm';
+    el.innerHTML = `
+      <div class="${col.header} px-6 py-4 border-b border-gray-100">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-semibold text-gray-900">${sec.name}</h2>
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-gray-500">${raw.toFixed(1)}/${maxRaw}</span>
+            <span class="${col.badge} text-xs font-semibold px-2 py-0.5 rounded-full">${pct}%</span>
+          </div>
+        </div>
+        <div class="w-full bg-gray-200 rounded-full h-1.5">
+          <div class="${col.bar} h-1.5 rounded-full progress-bar" style="width:${pct}%"></div>
+        </div>
+      </div>
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-gray-50/60 border-b border-gray-100">
+            <th class="px-6 py-2 text-left text-xs font-medium text-gray-500 w-52">Criterio</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500">Descripción</th>
+            <th class="px-4 py-2 text-center text-xs font-medium text-gray-500 w-20">Peso %</th>
+            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 w-56">Score (1-5)</th>
+            <th class="px-4 py-2 text-center text-xs font-medium text-gray-500 w-24">Ponderado</th>
+          </tr>
+        </thead>
+        <tbody>${sec.criteria.map(c => renderRow(c)).join('')}</tbody>
+      </table>`;
+    container.appendChild(el);
+  });
+}
+
+function renderRow(c) {
+  const val = scores[c.id];
+  const pond = val != null ? (val * c.peso / 100).toFixed(2) : '–';
+  return `
+    <tr class="hover:bg-gray-50/50 transition-colors border-b border-gray-50 last:border-0">
+      <td class="px-6 py-3"><p class="font-medium text-gray-900 text-sm">${c.nombre}</p></td>
+      <td class="px-4 py-3"><p class="text-gray-500 text-xs line-clamp-2 max-w-xs" title="${c.descripcion}">${c.descripcion}</p></td>
+      <td class="px-4 py-3 text-center"><span class="text-sm font-medium text-gray-700">${c.peso}%</span></td>
+      <td class="px-4 py-3">
+        <div class="select-wrapper">
+          <select onchange="onScore('${c.id}',this.value)"
+            class="border border-gray-200 rounded-lg pl-3 pr-7 py-1.5 text-xs bg-white w-52 focus:outline-none focus:ring-1 focus:ring-gray-300 appearance-none ${val != null ? 'text-gray-900' : 'text-gray-400'}">
+            <option value="">— Sin puntuar —</option>
+            ${c.options.map(o => `<option value="${o.value}" ${val===o.value?'selected':''}>${o.label}</option>`).join('')}
+          </select>
+        </div>
+      </td>
+      <td class="px-4 py-3 text-center"><span class="text-sm font-bold ${val!=null?'text-gray-700':'text-gray-300'}">${pond}</span></td>
+    </tr>`;
+}
+
+function renderInvGrid(row) {
+  const grid = document.getElementById('involucration-grid');
+  const states = row ? row.slice(2, 10) : Array(8).fill('no');
+  grid.innerHTML = ROLES.map((r, i) => {
+    const s = states[i];
+    let cls, icon, lbl;
+    if (s === 'si') {
+      cls='inv-si'; lbl='Involucración';
+      icon=`<svg class="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+    } else if (s === 'evaluar') {
+      cls='inv-evaluar'; lbl='Evaluar';
+      icon=`<svg class="w-5 h-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+    } else {
+      cls='inv-no'; lbl='No requiere';
+      icon=`<svg class="w-5 h-5 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
+    }
+    return `<div class="flex flex-col items-center gap-1.5 p-3 rounded-xl border ${cls}">
+      <span class="text-xs font-medium text-center leading-tight">${r}</span>
+      ${icon}
+      <span class="text-xs">${lbl}</span>
+    </div>`;
+  }).join('');
+}
+
+function updateAll() {
+  const sf = getScoreFinal();
+  const p = getPriority(sf);
+  // Score card
+  const card = document.getElementById('card-score');
+  card.className = `rounded-xl p-5 text-white score-card-${p.color === 'red' ? 'red' : p.color === 'amber' ? 'amber' : 'green'}`;
+  document.getElementById('score-display').textContent = sf.toFixed(2);
+  document.getElementById('priority-display').textContent = p.label;
+  document.getElementById('priority-sub').textContent = p.sub;
+  document.getElementById('recommendation-display').textContent = p.rec;
+  // Priority card color
+  const priCard = document.getElementById('priority-display').closest('div');
+  if (p.color === 'red')   { priCard.className = 'bg-red-50 border border-red-200 rounded-xl p-5'; document.getElementById('priority-display').className = 'text-lg font-bold text-red-700'; document.getElementById('priority-sub').className = 'text-xs text-red-500 mt-1'; priCard.querySelector('p:first-child').className = 'text-xs font-medium text-red-500 uppercase tracking-wide mb-1'; }
+  else if (p.color==='amber') { priCard.className = 'bg-amber-50 border border-amber-200 rounded-xl p-5'; document.getElementById('priority-display').className = 'text-lg font-bold text-amber-700'; document.getElementById('priority-sub').className = 'text-xs text-amber-600 mt-1'; priCard.querySelector('p:first-child').className = 'text-xs font-medium text-amber-600 uppercase tracking-wide mb-1'; }
+  else { priCard.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-5'; document.getElementById('priority-display').className = 'text-lg font-bold text-emerald-700'; document.getElementById('priority-sub').className = 'text-xs text-emerald-600 mt-1'; priCard.querySelector('p:first-child').className = 'text-xs font-medium text-emerald-600 uppercase tracking-wide mb-1'; }
+  // Rec card
+  const recCard = document.getElementById('recommendation-display').closest('div');
+  if (p.color === 'red')  { recCard.className = 'bg-red-50 border border-red-200 rounded-xl p-5'; document.getElementById('recommendation-display').className = 'text-sm font-medium text-red-700 leading-snug'; recCard.querySelector('p:first-child').className = 'text-xs font-medium text-red-500 uppercase tracking-wide mb-1'; }
+  else if (p.color==='amber') { recCard.className = 'bg-amber-50 border border-amber-200 rounded-xl p-5'; document.getElementById('recommendation-display').className = 'text-sm font-medium text-amber-700 leading-snug'; recCard.querySelector('p:first-child').className = 'text-xs font-medium text-amber-600 uppercase tracking-wide mb-1'; }
+  else { recCard.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-5'; document.getElementById('recommendation-display').className = 'text-sm font-medium text-emerald-700 leading-snug'; recCard.querySelector('p:first-child').className = 'text-xs font-medium text-emerald-600 uppercase tracking-wide mb-1'; }
+  // Involucración
+  const gi = document.getElementById('gi-range').value;
+  const row = getInvRow(p.tier, gi);
+  document.getElementById('gi-label').textContent = row ? row[10] : '';
+  renderInvGrid(row);
+  // Sections
+  renderScoringSections();
+}
+
+function updateInvolucracion() {
+  const sf = getScoreFinal();
+  const p = getPriority(sf);
+  const gi = document.getElementById('gi-range').value;
+  const row = getInvRow(p.tier, gi);
+  document.getElementById('gi-label').textContent = row ? row[10] : '';
+  renderInvGrid(row);
+}
+
+function onScore(id, val) {
+  if (val === '') delete scores[id];
+  else scores[id] = parseInt(val);
+  updateAll();
+}
+
+function resetScores() {
+  scores = {};
+  document.getElementById('cliente-input').value = '';
+  updateAll();
+}
+
+// ============================================================
+//  SAVE / LOAD
+// ============================================================
+function loadSaved() { return JSON.parse(localStorage.getItem('pb_scorings') || '[]'); }
+function persistSaved(arr) { localStorage.setItem('pb_scorings', JSON.stringify(arr)); }
+
+function saveScoring() {
+  const cliente = document.getElementById('cliente-input').value.trim();
+  if (!cliente) {
+    document.getElementById('cliente-input').focus();
+    document.getElementById('cliente-input').classList.add('ring-2','ring-red-400','border-red-300');
+    setTimeout(() => document.getElementById('cliente-input').classList.remove('ring-2','ring-red-400','border-red-300'), 2000);
+    return;
+  }
+  const sf = getScoreFinal();
+  const p = getPriority(sf);
+  const gi = document.getElementById('gi-range').value;
+  const entry = {
+    id: Date.now().toString(),
+    cliente,
+    fecha: new Date().toLocaleDateString('es-ES', {day:'2-digit',month:'short',year:'numeric'}),
+    score: parseFloat(sf.toFixed(2)),
+    priority: p.label,
+    priorityColor: p.color,
+    rec: p.rec,
+    gi,
+    scores: { ...scores },
+    scoreSections: SCORING_SECTIONS.map(s => {
+      const { raw, maxRaw, pct } = getSectionScore(s);
+      return { id: s.id, name: s.name, raw: parseFloat(raw.toFixed(1)), maxRaw, pct };
+    })
+  };
+  const saved = loadSaved();
+  saved.unshift(entry);
+  persistSaved(saved);
+  updateBadge();
+  toast(`"${cliente}" guardado correctamente`);
+}
+
+function deleteSaved(id) {
+  if (!confirm('¿Eliminar este scoring?')) return;
+  persistSaved(loadSaved().filter(e => e.id !== id));
+  updateBadge();
+  renderSaved();
+}
+
+function loadIntoForm(id) {
+  const entry = loadSaved().find(e => e.id === id);
+  if (!entry) return;
+  scores = { ...entry.scores };
+  document.getElementById('cliente-input').value = entry.cliente;
+  document.getElementById('gi-range').value = entry.gi || 'bajo';
+  showTab('scoring');
+  updateAll();
+}
+
+function renderSaved() {
+  const list = loadSaved();
+  const container = document.getElementById('saved-list');
+  const empty = document.getElementById('saved-empty');
+  if (!list.length) { container.innerHTML = ''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  const colorMap = {
+    red:   { bg:'bg-red-100',    text:'text-red-700',    dot:'bg-red-500' },
+    amber: { bg:'bg-amber-100',  text:'text-amber-700',  dot:'bg-amber-500' },
+    green: { bg:'bg-emerald-100',text:'text-emerald-700',dot:'bg-emerald-500' },
+  };
+  container.innerHTML = list.map(e => {
+    const col = colorMap[e.priorityColor] || colorMap.red;
+    const filled = Object.keys(e.scores).length;
+    const total = SCORING_SECTIONS.reduce((s, sec) => s + sec.criteria.length, 0);
+    return `
+    <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm hover:border-gray-300 transition-colors">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-3 mb-2 flex-wrap">
+            <h3 class="font-semibold text-gray-900 text-base truncate">${e.cliente}</h3>
+            <span class="${col.bg} ${col.text} text-xs font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full ${col.dot} inline-block"></span>
+              ${e.priority}
+            </span>
+            <span class="text-xs text-gray-400">${e.fecha}</span>
+          </div>
+          <div class="flex items-center gap-6 text-sm">
+            <div>
+              <span class="text-gray-500 text-xs">Score</span>
+              <span class="ml-1 font-bold text-gray-900">${e.score.toFixed(2)}<span class="font-normal text-gray-400 text-xs">/5</span></span>
+            </div>
+            <div>
+              <span class="text-gray-500 text-xs">Criterios</span>
+              <span class="ml-1 font-medium text-gray-700">${filled}/${total}</span>
+            </div>
+          </div>
+          <div class="flex gap-2 mt-3 flex-wrap">
+            ${e.scoreSections.map(s => `
+              <div class="flex items-center gap-1.5 text-xs text-gray-500 bg-gray-50 border border-gray-100 px-2.5 py-1 rounded-lg">
+                <span class="font-medium text-gray-700">${s.id}</span>
+                <span>${s.raw}/${s.maxRaw}</span>
+                <span class="text-gray-300">·</span>
+                <span class="font-medium ${s.pct >= 60 ? 'text-emerald-600' : s.pct >= 40 ? 'text-amber-600' : 'text-red-500'}">${s.pct}%</span>
+              </div>`).join('')}
+          </div>
+        </div>
+        <div class="flex flex-col items-end gap-2 flex-shrink-0">
+          <div class="text-3xl font-bold ${e.priorityColor === 'green' ? 'text-emerald-600' : e.priorityColor === 'amber' ? 'text-amber-500' : 'text-red-500'}">${e.score.toFixed(2)}<span class="text-base font-normal text-gray-300">/5</span></div>
+          <div class="flex gap-2">
+            <button onclick="loadIntoForm('${e.id}')" class="text-xs text-gray-500 border border-gray-200 px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              Cargar
+            </button>
+            <button onclick="deleteSaved('${e.id}')" class="text-xs text-red-400 border border-red-100 px-3 py-1.5 rounded-lg hover:bg-red-50 transition-colors">Eliminar</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateBadge() {
+  const n = loadSaved().length;
+  const badge = document.getElementById('saved-count-badge');
+  badge.textContent = n;
+  badge.classList.toggle('hidden', n === 0);
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+}
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+function showTab(tab) {
+  document.getElementById('page-scoring').classList.toggle('hidden', tab !== 'scoring');
+  document.getElementById('page-guardados').classList.toggle('hidden', tab !== 'guardados');
+  document.getElementById('tab-scoring').className   = tab === 'scoring'   ? 'px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 text-gray-900 bg-gray-100' : 'px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 text-gray-500 hover:bg-gray-100';
+  document.getElementById('tab-guardados').className = tab === 'guardados' ? 'px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 text-gray-900 bg-gray-100' : 'px-4 py-2 text-sm font-medium rounded-lg transition-colors flex items-center gap-2 text-gray-500 hover:bg-gray-100';
+  if (tab === 'guardados') renderSaved();
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+updateAll();
+updateBadge();
+</script>
+</body>
+</html>
